@@ -270,7 +270,8 @@ nnoremap <C-h> :call <SID>CloseFugitiveStatus()<CR>
 " ---- end of Git related settings ----
 
 " ---- Search with fzf + ripgrep ----
-" <C-p>: pick a file from the current directory (respecting .gitignore).
+" <C-p>: pick a file from the current directory (respecting .gitignore,
+"        including hidden files such as .gitignore itself).
 " <leader>f: prompt for a pattern (regex), pick matches, load them into the
 "            quickfix list and open it.
 " <leader>l: same, using the word under the cursor as a fixed string.
@@ -287,7 +288,7 @@ function! s:FzfFiles() abort
     endif
 
     call fzf#run(fzf#wrap({
-        \ 'source': 'rg --files',
+        \ 'source': 'rg --files --hidden -g "!.git"',
         \ 'sink': function('s:OpenFile'),
         \ 'options': ['--scheme=path', '--prompt', 'Files> '],
         \ }))
