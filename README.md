@@ -8,6 +8,7 @@ Personal configuration files and setup scripts for my development environment. A
 - **Vim** – `init.vim` driven by vim-plug: git integration, formatting and more.
 - **Tmux** – `.tmux.conf` with omarchy-style keybindings.
 - **Kitty** – terminal config with a themed color scheme (`kitty/`).
+- **Foot** – terminal config pinned to Gruvbox dark regardless of the system theme (`foot/`).
 - **Editor / tooling defaults** – `.clang-format`, `.clang-tidy`, `.editorconfig`, `.gitconfig`, `.gitignore_global`.
 
 ## Requirements
@@ -17,6 +18,7 @@ Personal configuration files and setup scripts for my development environment. A
 - `vim` and `curl` (for vim-plug)
 - [Oh My Zsh](https://ohmyz.sh/) for `.zshrc`
 - [Kitty](https://sw.kovidgoyal.net/kitty/) terminal
+- [Foot](https://codeberg.org/dnkl/foot) terminal
 
 ## Installation
 
@@ -31,7 +33,7 @@ Configs are split into separate install scripts, each idempotent (existing files
 
 | Script | What it links |
 | --- | --- |
-| `install-env.sh` | `.clang-format`, `.clang-tidy`, `.editorconfig`, `.gitconfig`, `.gitignore_global`, `.tmux.conf`, `kitty/` |
+| `install-env.sh` | `.clang-format`, `.clang-tidy`, `.editorconfig`, `.gitconfig`, `.gitignore_global`, `.tmux.conf`, `kitty/`, `foot/` |
 | `install-vimconf.sh` | `init.vim` → `~/.vimrc` + installs vim-plug and plugins |
 | `install-zsh.sh` | `.zshrc` + clones zsh-autosuggestions and zsh-syntax-highlighting |
 
@@ -48,7 +50,7 @@ For example:
 Corresponding `uninstall-*.sh` scripts remove the symlinks they created:
 
 ```bash
-./uninstall-env.sh      # remove env/kitty links
+./uninstall-env.sh      # remove env/kitty/foot links
 ./uninstall-vimconf.sh  # remove .vimrc link and ~/.vim
 ./uninstall-zsh.sh      # remove .zshrc link + shell plugin dirs
 ```
