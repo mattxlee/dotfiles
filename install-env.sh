@@ -16,6 +16,13 @@ else
     echo "Kitty config exists"
 fi
 
+if [ ! -e "$HOME/.config/foot" ] && [ ! -L "$HOME/.config/foot" ]; then
+    ln -s "$PWD/foot" "$HOME/.config/foot"
+    echo "Foot config linked"
+else
+    echo "Foot config exists"
+fi
+
 source ./utils.sh
 
 linkfile .clang-format .clang-format
