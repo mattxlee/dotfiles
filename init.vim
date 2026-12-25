@@ -562,6 +562,188 @@ nnoremap <silent> <leader>g :call <SID>ListSymbols(0)<CR>
 nnoremap <silent> <leader>G :call <SID>ListSymbols(1)<CR>
 " ---- end of Symbols ----
 
+" ---- Symbol info under cursor (gh) ----
+" gh shows detailed information about the symbol under the cursor.
+" With coc.nvim it asks the language server for hover documentation; without
+" it falls back to Universal Ctags (current file first, then 'tags' files) and
+" shows the definition source around the tag.
+function! s:PopupInfoFilter(winid, key) abort
+    if a:key ==# 'q' || a:key ==# "\<Esc>" || a:key ==# "\<C-c>"
+        call popup_close(a:winid)
+        return 1
+    endif
+    return 0
+endfunction
+
+function! s:ShowSymbolInfoWindow(lines, title) abort
+    let l:width = 0
+    for l:line in a:lines
+        let l:width = max([l:width, strdisplaywidth(l:line)])
+    endfor
+    let l:width = min([max([l:width + 2, 20]), max([&columns - 4, 10])])
+    let l:height = min([max([len(a:lines), 1]), max([&lines - 4, 1])])
+
+    if has('nvim')
+        let l:buf = nvim_create_buf(v:false, v:true)
+        call nvim_buf_set_lines(l:buf, 0, -1, v:false, a:lines)
+        let l:row = screenrow()
+        if l:row + l:height + 2 > &lines
+            let l:row = max([0, screenrow() - l:height - 2])
+        endif
+        let l:col = max([0, min([screencol() - 1, &columns - l:width - 1])])
+        let l:win = nvim_open_win(l:buf, v:true, {
+            \ 'relative': 'editor',
+            \ 'row': l:row,
+            \ 'col': l:col,
+            \ 'width': l:width,
+            \ 'height': l:height,
+            \ 'style': 'minimal',
+            \ 'border': 'rounded',
+            \ 'title': ' ' . a:title . ' ',
+            \ })
+        call nvim_win_set_option(l:win, 'modifiable', v:false)
+        call nvim_win_set_option(l:win, 'wrap', v:false)
+        call nvim_win_set_option(l:win, 'cursorline', v:true)
+        setlocal buftype=nofile bufhidden=wipe noswapfile nobuflisted nonumber norelativenumber
+        nnoremap <buffer> <silent> q :close<CR>
+        nnoremap <buffer> <silent> <Esc> :close<CR>
+        nnoremap <buffer> <silent> <C-c> :close<CR>
+    elseif exists('*popup_create')
+        call popup_create(a:lines, {
+            \ 'pos': 'cursor',
+            \ 'padding': [0, 1, 0, 1],
+            \ 'border': [],
+            \ 'borderchars': ['─', '│', '─', '│', '┌', '┐', '┘', '└'],
+            \ 'title': ' ' . a:title . ' ',
+            \ 'maxwidth': &columns - 4,
+            \ 'maxheight': &lines - 4,
+            \ 'cursorline': 1,
+            \ 'mapping': 0,
+            \ 'filter': function('s:PopupInfoFilter'),
+            \ })
+    else
+        silent botright new
+        setlocal buftype=nofile bufhidden=wipe noswapfile nobuflisted
+        call setline(1, a:lines)
+        setlocal nomodifiable
+        nnoremap <buffer> <silent> q :close<CR>
+        nnoremap <buffer> <silent> <Esc> :close<CR>
+    endif
+endfunction
+
+function! s:TagInfoLines(tag, index) abort
+    let l:lines = []
+    if a:index > 1
+        call add(l:lines, '')
+        call add(l:lines, printf('#%d  %s', a:index, get(a:tag, 'name', '')))
+    endif
+    for l:field in ['kind', 'name', 'path', 'line', 'signature', 'typeref',
+        \ 'scope', 'scopeKind', 'access', 'inherits']
+        let l:value = get(a:tag, l:field, '')
+        if !empty(l:value)
+            let l:label = l:field ==# 'path' ? 'file' : l:field
+            call add(l:lines, printf('%-9s : %s', l:label, l:value))
+        endif
+    endfor
+    let l:path = get(a:tag, 'path', '')
+    let l:lnum = get(a:tag, 'line', 0)
+    if l:lnum > 0 && filereadable(l:path)
+        let l:from = max([1, l:lnum - 2])
+        let l:to = l:lnum + 3
+        let l:source = readfile(l:path, '', l:to)
+        call add(l:lines, 'definition:')
+        for l:i in range(l:from, min([l:to, len(l:source)]))
+            let l:text = substitute(l:source[l:i - 1], "\t", '    ', 'g')
+            call add(l:lines, printf('%s%4d | %s',
+                \ l:i == l:lnum ? '>' : ' ', l:i, l:text))
+        endfor
+    endif
+    return l:lines
+endfunction
+
+function! s:CtagsSymbolInfo(word) abort
+    let l:tags = []
+    let l:ctags = s:CtagsExecutable()
+    let l:file = expand('%:p')
+    if !empty(l:ctags) && !empty(l:file) && filereadable(l:file)
+        let l:cmd = printf('%s --output-format=json --fields=+nKSafstp --kinds-C=+p --kinds-C++=+p --sort=no -f - %s 2>/dev/null',
+            \ shellescape(l:ctags), shellescape(l:file))
+        for l:line in systemlist(l:cmd)
+            if l:line !~# '^{'
+                continue
+            endif
+            try
+                let l:tag = json_decode(l:line)
+            catch
+                continue
+            endtry
+            if get(l:tag, '_type', '') ==# 'tag'
+                \ && get(l:tag, 'name', '') ==# a:word
+                call add(l:tags, l:tag)
+            endif
+        endfor
+    endif
+
+    if empty(l:tags)
+        for l:item in taglist('^' . escape(a:word, '\.*$^~[]') . '$')
+            call add(l:tags, {
+                \ 'name': get(l:item, 'name', a:word),
+                \ 'path': get(l:item, 'filename', ''),
+                \ 'line': str2nr(get(l:item, 'line', get(l:item, 'lnum', 0))),
+                \ 'kind': get(l:item, 'kind', ''),
+                \ 'signature': get(l:item, 'signature', ''),
+                \ 'typeref': get(l:item, 'typeref', ''),
+                \ 'scope': get(l:item, 'scope', ''),
+                \ 'scopeKind': get(l:item, 'scopeKind', ''),
+                \ 'access': get(l:item, 'access', ''),
+                \ })
+        endfor
+    endif
+
+    if empty(l:tags)
+        echohl WarningMsg
+        echomsg 'gh: no symbol info found for ' . a:word
+        echohl None
+        return
+    endif
+
+    let l:lines = []
+    let l:shown = 0
+    for l:tag in l:tags
+        if l:shown >= 5
+            call add(l:lines, '')
+            call add(l:lines, printf('... and %d more match(es)', len(l:tags) - l:shown))
+            break
+        endif
+        let l:shown += 1
+        call extend(l:lines, s:TagInfoLines(l:tag, l:shown))
+    endfor
+    call s:ShowSymbolInfoWindow(l:lines, 'gh: ' . a:word)
+endfunction
+
+function! s:SymbolInfo() abort
+    let l:word = expand('<cword>')
+    if empty(l:word)
+        echohl WarningMsg
+        echomsg 'gh: no symbol under cursor'
+        echohl None
+        return
+    endif
+    if get(g:, 'coc_service_initialized', 0) && exists('*CocHasProvider')
+        try
+            if CocHasProvider('hover')
+                call CocActionAsync('doHover')
+                return
+            endif
+        catch
+        endtry
+    endif
+    call s:CtagsSymbolInfo(l:word)
+endfunction
+
+nnoremap <silent> gh :call <SID>SymbolInfo()<CR>
+" ---- end of Symbol info under cursor ----
+
 " ---- ctags ----
 " Find tags files from the current file's directory upwards, and in cwd.
 set tags=./tags;,tags

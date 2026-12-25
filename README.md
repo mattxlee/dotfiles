@@ -5,7 +5,7 @@ Personal configuration files and setup scripts for my development environment. A
 ## Contents
 
 - **Shell** – `.zshrc` (Oh My Zsh) with autosuggestions and syntax highlighting plugins.
-- **Vim** – `init.vim` driven by vim-plug: git integration, formatting and more. coc.nvim is installed optionally but disabled by default; enable it with `VIM_COC=1 vim` or the `vimc` alias.
+- **Vim** – `init.vim` driven by vim-plug: git integration, formatting and more. coc.nvim is installed optionally but disabled by default; enable it with `VIM_COC=1 vim` or the `vimc` alias. `gh` shows detailed information for the symbol under the cursor (coc hover when available, otherwise ctags definition info).
 - **Tmux** – `.tmux.conf` with omarchy-style keybindings.
 - **Kitty** – terminal config with a themed color scheme (`kitty/`).
 - **Foot** – terminal config pinned to Gruvbox dark regardless of the system theme (`foot/`).
