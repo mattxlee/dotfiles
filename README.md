@@ -5,7 +5,7 @@ Personal configuration files and setup scripts for my development environment. A
 ## Contents
 
 - **Shell** – `.zshrc` (Oh My Zsh) with autosuggestions and syntax highlighting plugins.
-- **Vim** – `init.vim` driven by vim-plug: git integration, formatting and more.
+- **Vim** – `init.vim` driven by vim-plug: git integration, formatting and more. coc.nvim is installed optionally but disabled by default; enable it with `VIM_COC=1 vim` or the `vimc` alias.
 - **Tmux** – `.tmux.conf` with omarchy-style keybindings.
 - **Kitty** – terminal config with a themed color scheme (`kitty/`).
 - **Foot** – terminal config pinned to Gruvbox dark regardless of the system theme (`foot/`).
@@ -16,6 +16,8 @@ Personal configuration files and setup scripts for my development environment. A
 - `git`
 - `fzf` (for the Oh My Zsh fzf plugin)
 - `vim` and `curl` (for vim-plug)
+- `node` (optional, for coc.nvim)
+- `fzf`, `rg` and [Universal Ctags](https://github.com/universal-ctags/ctags) (optional, for `<leader>g`/`<leader>G` symbol search: always shown in an fzf window, using coc data when available or ctags as fallback)
 - [Oh My Zsh](https://ohmyz.sh/) for `.zshrc`
 - [Kitty](https://sw.kovidgoyal.net/kitty/) terminal
 - [Foot](https://codeberg.org/dnkl/foot) terminal

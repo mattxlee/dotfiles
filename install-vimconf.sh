@@ -27,4 +27,9 @@ curl -fLo "$HOME/.vim/autoload/plug.vim" --create-dirs \
 
 echo " vim - plugins"
 vim +PlugInstall +qa >/dev/null 2>&1
+
+if command -v node >/dev/null 2>&1; then
+    echo " vim - coc.nvim (optional, use VIM_COC=1 vim or the vimc alias)"
+    VIM_COC=1 vim +PlugInstall +qa >/dev/null 2>&1
+fi
 echo " vim - done"

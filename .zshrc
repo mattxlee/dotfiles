@@ -103,6 +103,9 @@ source $ZSH/oh-my-zsh.sh
 setopt auto_cd
 cdpath=($HOME $HOME/Workspace/)
 
+# vim with coc.nvim enabled (plain `vim` does not load coc)
+alias vc='VIM_COC=1 vim'
+
 # Shared environment (PATH, aliases) with sh/bash login shells.
 # guard against missing file and de-duplicate PATH when nesting shells.
 if [ -r "$HOME/.profile" ]; then
